@@ -1,0 +1,75 @@
+<app:service xmlns:app="http://www.w3.org/2007/app" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" xmlns:sap="http://www.sap.com/Protocols/SAPData" xml:lang="en" xml:base="https://s40lp1.ucc.cit.tum.de/sap/opu/odata/sap/ZUI_HR_PORTAL_BND/">
+<app:workspace>
+<atom:title type="text">Data</atom:title>
+<app:collection sap:content-version="1" href="SAP__Currencies">
+<atom:title type="text">SAP__Currencies</atom:title>
+<sap:member-title>SAP__Currency</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="SAP__UnitsOfMeasure">
+<atom:title type="text">SAP__UnitsOfMeasure</atom:title>
+<sap:member-title>SAP__UnitOfMeasure</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="SAP__MyDocumentDescriptions">
+<atom:title type="text">SAP__MyDocumentDescriptions</atom:title>
+<sap:member-title>SAP__DocumentDescription</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1" href="SAP__FormatSet">
+<atom:title type="text">SAP__FormatSet</atom:title>
+<sap:member-title>SAP__Format</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1" href="SAP__PDFStandardSet">
+<atom:title type="text">SAP__PDFStandardSet</atom:title>
+<sap:member-title>SAP__PDFStandard</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1" href="SAP__TableColumnsSet">
+<atom:title type="text">SAP__TableColumnsSet</atom:title>
+<sap:member-title>SAP__TableColumns</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1" href="SAP__CoverPageSet">
+<atom:title type="text">SAP__CoverPageSet</atom:title>
+<sap:member-title>SAP__CoverPage</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:pageable="false" sap:addressable="false" sap:content-version="1" href="SAP__SignatureSet">
+<atom:title type="text">SAP__SignatureSet</atom:title>
+<sap:member-title>SAP__Signature</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="SAP__ValueHelpSet">
+<atom:title type="text">SAP__ValueHelpSet</atom:title>
+<sap:member-title>SAP__ValueHelp</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1" href="Department">
+<atom:title type="text">Department</atom:title>
+<sap:member-title>Danh muc Phong ban</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:deletable="false" sap:content-version="1" href="Dispute">
+<atom:title type="text">Dispute</atom:title>
+<sap:member-title>Dispute Report View</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="Employee">
+<atom:title type="text">Employee</atom:title>
+<sap:member-title>Employee Master Data View</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="Holiday">
+<atom:title type="text">Holiday</atom:title>
+<sap:member-title>Holiday Configuration View</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1" href="Role">
+<atom:title type="text">Role</atom:title>
+<sap:member-title>Danh muc Vai tro</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="Schedule">
+<atom:title type="text">Schedule</atom:title>
+<sap:member-title>Shift Schedule Configuration View</sap:member-title>
+</app:collection>
+<app:collection sap:creatable="false" sap:deletable="false" sap:content-version="1" href="Timesheet">
+<atom:title type="text">Timesheet</atom:title>
+<sap:member-title>Timesheet (Log In/Out) View</sap:member-title>
+</app:collection>
+<app:collection sap:content-version="1" href="WorkSchedulePlan">
+<atom:title type="text">WorkSchedulePlan</atom:title>
+<sap:member-title>Root View for Work Schedule and OT</sap:member-title>
+</app:collection>
+</app:workspace>
+<atom:link rel="self" href="https://s40lp1.ucc.cit.tum.de/sap/opu/odata/sap/ZUI_HR_PORTAL_BND/"/>
+<atom:link rel="latest-version" href="https://s40lp1.ucc.cit.tum.de/sap/opu/odata/sap/ZUI_HR_PORTAL_BND/"/>
+</app:service>

@@ -1,0 +1,130 @@
+<mvc:View
+    controllerName="com.app.zu26g13.app.controller.App"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:tnt="sap.tnt"
+    displayBlock="true">
+
+    <App id="app" appWidthLimited="false">
+        <tnt:ToolPage id="toolPage" class="appToolPage">
+
+            <!-- HEADER -->
+            <tnt:header>
+                <tnt:ToolHeader id="toolHeader" class="appToolHeader">
+
+                    <Button
+                        id="sideNavigationToggleButton"
+                        icon="sap-icon://menu2"
+                        type="Transparent"
+                        tooltip="Menu"
+                        press=".onCollapseExpandPress"/>
+
+                    <Title
+                        id="appTitle"
+                        text="Workforce Management Portal"
+                        level="H2"
+                        class="appHeaderTitle"/>
+
+                    <ToolbarSpacer id="spacer"/>
+
+                    <Button
+                        id="btnNotif"
+                        icon="sap-icon://bell"
+                        type="Transparent"
+                        tooltip="Notifications"/>
+
+                    <Button
+                        id="btnUser"
+                        icon="sap-icon://account"
+                        type="Transparent"
+                        tooltip="User Profile"/>
+
+                </tnt:ToolHeader>
+            </tnt:header>
+
+            <!-- SIDE MENU -->
+            <tnt:sideContent>
+                <tnt:SideNavigation
+                    id="sideNavigation"
+                    expanded="true"
+                    selectedKey="{layoutModel>/selectedKey}"
+                    itemSelect=".onItemSelect"
+                    class="appSideNavigation">
+
+                    <!-- MAIN MENU -->
+                    <tnt:item>
+                        <tnt:NavigationList id="navListMain">
+
+                            <tnt:NavigationListItem
+                                id="navDashboard"
+                                text="Dashboard"
+                                icon="sap-icon://barchart"
+                                key="dashboard"/>
+
+                            <tnt:NavigationListItem
+                                id="navTimesheet"
+                                text="Timesheet (In/Out)"
+                                icon="sap-icon://history"
+                                key="timesheet"/>
+
+                            <tnt:NavigationListItem
+                                id="navDispute"
+                                text="Dispute Reports"
+                                icon="sap-icon://user-edit"
+                                key="dispute"/>
+
+                        </tnt:NavigationList>
+                    </tnt:item>
+
+                    <!-- FIXED / MASTER DATA MENU -->
+                    <tnt:fixedItem>
+                        <tnt:NavigationList id="navListFixed">
+
+                            <tnt:NavigationListItem
+                                id="navMasterData"
+                                text="Master Data"
+                                icon="sap-icon://action-settings"
+                                expanded="true">
+
+                                <tnt:NavigationListItem
+                                    id="navEmployee"
+                                    text="Employees"
+                                    icon="sap-icon://employee"
+                                    key="employee"/>
+
+                                <tnt:NavigationListItem
+                                    id="navSchedule"
+                                    text="Shift Scheduling System"
+                                    icon="sap-icon://calendar"
+                                    key="schedule"/>
+
+                                <tnt:NavigationListItem
+                                    id="navHoliday"
+                                    text="Holidays"
+                                    icon="sap-icon://appointment-2"
+                                    key="holiday"/>
+
+                                <tnt:NavigationListItem
+                                    id="navShiftConfig"
+                                    text="Shift Setup"
+                                    icon="sap-icon://fob-watch"
+                                    key="shiftConfig"/>
+
+                            </tnt:NavigationListItem>
+
+                        </tnt:NavigationList>
+                    </tnt:fixedItem>
+
+                </tnt:SideNavigation>
+            </tnt:sideContent>
+
+            <!-- MAIN CONTENT -->
+            <tnt:mainContents>
+                <NavContainer
+                    id="pageContainer"
+                    class="appPageContainer"/>
+            </tnt:mainContents>
+
+        </tnt:ToolPage>
+    </App>
+</mvc:View>
