@@ -11,6 +11,16 @@ sap.ui.define([
     return Controller.extend("com.app.zu26g13.app.controller.Schedule", {
 
         onInit: function () {
+            var oODataModel = this.getOwnerComponent().getModel();
+
+            /*
+             * Tắt batch để tránh lỗi:
+             * Another request in the same change set failed
+             */
+            if (oODataModel && oODataModel.setUseBatch) {
+                oODataModel.setUseBatch(false);
+            }
+
             this.getView().setModel(new JSONModel({
                 employees: []
             }), "calendarModel");
@@ -92,6 +102,7 @@ sap.ui.define([
 
         _loadCalendarData: function () {
             var oCalendarModel = this.getView().getModel("calendarModel");
+            var oODataModel = this.getView().getModel();
 
             sap.ui.core.BusyIndicator.show(0);
 
@@ -102,6 +113,7 @@ sap.ui.define([
                     sap.ui.core.BusyIndicator.hide();
 
                     var mOtByKey = {};
+
                     aOtPlan.forEach(function (ot) {
                         var sKey = ot.Pernr + "|" + this._dateKey(this._toDate(ot.PlanDate));
                         mOtByKey[sKey] = ot;
@@ -115,10 +127,6 @@ sap.ui.define([
                         var sOtKey = item.Pernr + "|" + sDateKey;
                         var oOt = mOtByKey[sOtKey];
 
-                        /*
-                         * Cho appointment dài gần full ô ngày để dễ nhìn.
-                         * Giờ ca thật chỉ dùng để hiển thị tooltip/text.
-                         */
                         var dStartDate = new Date(dWorkDate);
                         dStartDate.setHours(0, 30, 0, 0);
 
@@ -128,7 +136,7 @@ sap.ui.define([
                         var sShiftTimeIn = this._formatTime(item.ShiftTimeIn);
                         var sShiftTimeOut = this._formatTime(item.ShiftTimeOut);
                         var sShiftTimeText = sShiftTimeIn + " - " + sShiftTimeOut;
-                        var sOtHours = oOt ? oOt.OtHours : "0.00";
+                        var sOtHours = oOt ? String(oOt.OtHours || "0.00") : "0.00";
 
                         if (!oGrouped[item.Pernr]) {
                             oGrouped[item.Pernr] = {
@@ -139,17 +147,19 @@ sap.ui.define([
                             };
                         }
 
-                        var sEmpShiftPath = this.getView().getModel().createKey("/EmpShift", {
-                            Pernr: item.Pernr,
-                            WorkDate: this._normalizeDate(dWorkDate),
-                            ShiftId: item.ShiftId
-                        });
+                        var sEmpShiftPath = this._buildEmpShiftPath(
+                            oODataModel,
+                            item.Pernr,
+                            dWorkDate,
+                            item.ShiftId
+                        );
 
                         var sOtPath = "";
+
                         if (oOt) {
-                            sOtPath = this.getView().getModel().createKey("/OtPlan", {
+                            sOtPath = oODataModel.createKey("/OtPlan", {
                                 Pernr: oOt.Pernr,
-                                PlanDate: this._normalizeDate(this._toDate(oOt.PlanDate))
+                                PlanDate: this._toODataDate(this._toDate(oOt.PlanDate))
                             });
                         }
 
@@ -198,7 +208,7 @@ sap.ui.define([
         },
 
         /*
-         * SEARCH HELP NHÂN VIÊN
+         * Search help nhân viên
          */
         _loadEmployeeLookup: function () {
             var oODataModel = this.getView().getModel();
@@ -497,46 +507,45 @@ sap.ui.define([
                 return;
             }
 
-            var aPromises = [];
+            var aDates = [];
             var dCurrent = new Date(dStart);
 
             while (dCurrent <= dEnd) {
-                var dWorkDate = this._normalizeDate(dCurrent);
+                aDates.push(this._normalizeDate(dCurrent));
+                dCurrent.setDate(dCurrent.getDate() + 1);
+            }
 
-                aPromises.push(
-                    this._replaceEmpShiftForDate(
+            var pChain = Promise.resolve();
+
+            aDates.forEach(function (dWorkDate) {
+                pChain = pChain.then(function () {
+                    return this._replaceEmpShiftForDate(
                         oODataModel,
                         oDialogData.Pernr,
                         dWorkDate,
                         oDialogData.ShiftId
-                    )
-                );
-
-                if (fOtHours > 0) {
-                    aPromises.push(
-                        this._upsertOtPlan(oODataModel, {
+                    );
+                }.bind(this)).then(function () {
+                    if (fOtHours > 0) {
+                        return this._upsertOtPlan(oODataModel, {
                             Pernr: oDialogData.Pernr,
-                            PlanDate: dWorkDate,
+                            PlanDate: this._toODataDate(dWorkDate),
                             ShiftId: oDialogData.ShiftId,
                             OtHours: fOtHours.toFixed(2),
                             Plant: oDialogData.Plant || "1000",
                             IsOt: true
-                        })
-                    );
-                } else {
-                    aPromises.push(
-                        this._removeOtPlanByKey(
-                            oODataModel,
-                            oDialogData.Pernr,
-                            dWorkDate
-                        )
-                    );
-                }
+                        });
+                    }
 
-                dCurrent.setDate(dCurrent.getDate() + 1);
-            }
+                    return this._removeOtPlanByKey(
+                        oODataModel,
+                        oDialogData.Pernr,
+                        dWorkDate
+                    );
+                }.bind(this));
+            }.bind(this));
 
-            Promise.all(aPromises).then(function () {
+            pChain.then(function () {
                 sap.ui.core.BusyIndicator.hide();
                 MessageBox.success("Đã lưu ca vào ZTA_EMP_SHIFT thành công!");
                 this.onCloseAddDialog();
@@ -550,53 +559,56 @@ sap.ui.define([
 
         _saveEditSchedule: function (oODataModel, oDialogData, fOtHours) {
             var dWorkDate = this._normalizeDate(oDialogData.PlanDate);
-            var aPromises = [];
+            var dODataWorkDate = this._toODataDate(dWorkDate);
+
+            var pSaveShift;
 
             if (oDialogData.OldShiftId && oDialogData.OldShiftId !== oDialogData.ShiftId) {
-                if (oDialogData.sEmpShiftPath) {
-                    aPromises.push(this._deletePath(oODataModel, oDialogData.sEmpShiftPath));
-                }
-
-                aPromises.push(
-                    this._createEmpShift(oODataModel, {
-                        Pernr: oDialogData.Pernr,
-                        WorkDate: dWorkDate,
-                        ShiftId: oDialogData.ShiftId
-                    })
+                var sOldPath = this._buildEmpShiftPath(
+                    oODataModel,
+                    oDialogData.Pernr,
+                    dWorkDate,
+                    oDialogData.OldShiftId
                 );
+
+                pSaveShift = this._deletePath(oODataModel, sOldPath, true).then(function () {
+                    return this._createEmpShift(oODataModel, {
+                        Pernr: oDialogData.Pernr,
+                        WorkDate: dODataWorkDate,
+                        ShiftId: oDialogData.ShiftId
+                    });
+                }.bind(this));
             } else {
-                aPromises.push(
-                    this._replaceEmpShiftForDate(
-                        oODataModel,
-                        oDialogData.Pernr,
-                        dWorkDate,
-                        oDialogData.ShiftId
-                    )
+                pSaveShift = this._replaceEmpShiftForDate(
+                    oODataModel,
+                    oDialogData.Pernr,
+                    dWorkDate,
+                    oDialogData.ShiftId
                 );
             }
+
+            var pSaveOt;
 
             if (fOtHours > 0) {
-                aPromises.push(
-                    this._upsertOtPlan(oODataModel, {
-                        Pernr: oDialogData.Pernr,
-                        PlanDate: dWorkDate,
-                        ShiftId: oDialogData.ShiftId,
-                        OtHours: fOtHours.toFixed(2),
-                        Plant: oDialogData.Plant || "1000",
-                        IsOt: true
-                    })
-                );
+                pSaveOt = this._upsertOtPlan(oODataModel, {
+                    Pernr: oDialogData.Pernr,
+                    PlanDate: this._toODataDate(dWorkDate),
+                    ShiftId: oDialogData.ShiftId,
+                    OtHours: fOtHours.toFixed(2),
+                    Plant: oDialogData.Plant || "1000",
+                    IsOt: true
+                });
             } else {
-                aPromises.push(
-                    this._removeOtPlanByKey(
-                        oODataModel,
-                        oDialogData.Pernr,
-                        dWorkDate
-                    )
+                pSaveOt = this._removeOtPlanByKey(
+                    oODataModel,
+                    oDialogData.Pernr,
+                    dWorkDate
                 );
             }
 
-            Promise.all(aPromises).then(function () {
+            pSaveShift.then(function () {
+                return pSaveOt;
+            }).then(function () {
                 sap.ui.core.BusyIndicator.hide();
                 MessageBox.success("Đã cập nhật ca làm việc thành công!");
                 this.onCloseAddDialog();
@@ -614,12 +626,19 @@ sap.ui.define([
 
             sap.ui.core.BusyIndicator.show(0);
 
-            if (oData.sEmpShiftPath) {
-                aPromises.push(this._deletePath(oODataModel, oData.sEmpShiftPath));
+            if (oData.Pernr && oData.WorkDate && oData.ShiftId) {
+                var sEmpShiftPath = this._buildEmpShiftPath(
+                    oODataModel,
+                    oData.Pernr,
+                    oData.WorkDate,
+                    oData.ShiftId
+                );
+
+                aPromises.push(this._deletePath(oODataModel, sEmpShiftPath, false));
             }
 
             if (oData.sOtPath) {
-                aPromises.push(this._deletePath(oODataModel, oData.sOtPath));
+                aPromises.push(this._deletePath(oODataModel, oData.sOtPath, true));
             }
 
             Promise.all(aPromises).then(function () {
@@ -629,35 +648,36 @@ sap.ui.define([
             }.bind(this)).catch(function (oError) {
                 sap.ui.core.BusyIndicator.hide();
                 console.error("Lỗi xóa:", oError);
-                MessageBox.error("Có lỗi xảy ra khi xóa.");
+                MessageBox.error("Có lỗi xảy ra khi xóa ca làm việc.");
             });
         },
 
         _replaceEmpShiftForDate: function (oODataModel, sPernr, dWorkDate, sShiftId) {
-            return this._readEmpShiftByDate(oODataModel, sPernr, dWorkDate).then(function (aExisting) {
-                var aDeletes = aExisting.map(function (item) {
-                    var sPath = oODataModel.createKey("/EmpShift", {
-                        Pernr: item.Pernr,
-                        WorkDate: this._normalizeDate(this._toDate(item.WorkDate)),
-                        ShiftId: item.ShiftId
-                    });
+            var dODataWorkDate = this._toODataDate(dWorkDate);
 
-                    return this._deletePath(oODataModel, sPath);
+            return this._readEmpShiftByDate(oODataModel, sPernr, dWorkDate).then(function (aExisting) {
+                var pDeleteChain = Promise.resolve();
+
+                aExisting.forEach(function (item) {
+                    pDeleteChain = pDeleteChain.then(function () {
+                        var sPath = this._buildEmpShiftPath(
+                            oODataModel,
+                            item.Pernr,
+                            this._toDate(item.WorkDate),
+                            item.ShiftId
+                        );
+
+                        return this._deletePath(oODataModel, sPath, true);
+                    }.bind(this));
                 }.bind(this));
 
-                return Promise.all(aDeletes).then(function () {
+                return pDeleteChain.then(function () {
                     return this._createEmpShift(oODataModel, {
                         Pernr: sPernr,
-                        WorkDate: dWorkDate,
+                        WorkDate: dODataWorkDate,
                         ShiftId: sShiftId
                     });
                 }.bind(this));
-            }.bind(this)).catch(function () {
-                return this._createEmpShift(oODataModel, {
-                    Pernr: sPernr,
-                    WorkDate: dWorkDate,
-                    ShiftId: sShiftId
-                });
             }.bind(this));
         },
 
@@ -666,7 +686,7 @@ sap.ui.define([
                 oODataModel.read("/EmpShift", {
                     filters: [
                         new Filter("Pernr", FilterOperator.EQ, sPernr),
-                        new Filter("WorkDate", FilterOperator.EQ, dWorkDate)
+                        new Filter("WorkDate", FilterOperator.EQ, this._toODataDate(dWorkDate))
                     ],
                     success: function (oData) {
                         resolve(oData.results || []);
@@ -675,7 +695,7 @@ sap.ui.define([
                         reject(oError);
                     }
                 });
-            });
+            }.bind(this));
         },
 
         _createEmpShift: function (oODataModel, oPayload) {
@@ -693,23 +713,37 @@ sap.ui.define([
         },
 
         _upsertOtPlan: function (oODataModel, oPayload) {
+            var sPath = oODataModel.createKey("/OtPlan", {
+                Pernr: oPayload.Pernr,
+                PlanDate: oPayload.PlanDate
+            });
+
+            var oUpdatePayload = {
+                ShiftId: oPayload.ShiftId,
+                OtHours: oPayload.OtHours,
+                Plant: oPayload.Plant,
+                IsOt: oPayload.IsOt
+            };
+
             return new Promise(function (resolve, reject) {
-                oODataModel.create("/OtPlan", oPayload, {
+                oODataModel.update(sPath, oUpdatePayload, {
                     success: function () {
                         resolve();
                     },
-                    error: function () {
-                        var sPath = oODataModel.createKey("/OtPlan", {
-                            Pernr: oPayload.Pernr,
-                            PlanDate: oPayload.PlanDate
-                        });
+                    error: function (oUpdateError) {
+                        var iStatusCode = Number(oUpdateError && oUpdateError.statusCode);
 
-                        oODataModel.update(sPath, oPayload, {
+                        if (iStatusCode !== 404) {
+                            reject(oUpdateError);
+                            return;
+                        }
+
+                        oODataModel.create("/OtPlan", oPayload, {
                             success: function () {
                                 resolve();
                             },
-                            error: function (oUpdateError) {
-                                reject(oUpdateError);
+                            error: function (oCreateError) {
+                                reject(oCreateError);
                             }
                         });
                     }
@@ -720,14 +754,14 @@ sap.ui.define([
         _removeOtPlanByKey: function (oODataModel, sPernr, dPlanDate) {
             var sPath = oODataModel.createKey("/OtPlan", {
                 Pernr: sPernr,
-                PlanDate: dPlanDate
+                PlanDate: this._toODataDate(dPlanDate)
             });
 
-            return this._deletePath(oODataModel, sPath);
+            return this._deletePath(oODataModel, sPath, true);
         },
 
-        _deletePath: function (oODataModel, sPath) {
-            return new Promise(function (resolve) {
+        _deletePath: function (oODataModel, sPath, bIgnoreNotFound) {
+            return new Promise(function (resolve, reject) {
                 if (!sPath) {
                     resolve();
                     return;
@@ -738,8 +772,16 @@ sap.ui.define([
                         resolve();
                     },
                     error: function (oError) {
-                        console.warn("Không xóa được hoặc record không tồn tại:", sPath, oError);
-                        resolve();
+                        var iStatusCode = Number(oError && oError.statusCode);
+
+                        if (bIgnoreNotFound && iStatusCode === 404) {
+                            console.warn("Record không tồn tại, bỏ qua:", sPath);
+                            resolve();
+                            return;
+                        }
+
+                        console.error("Xóa lỗi:", sPath, oError);
+                        reject(oError);
                     }
                 });
             });
@@ -757,6 +799,27 @@ sap.ui.define([
                         reject(oError);
                     }
                 });
+            });
+        },
+
+        _toODataDate: function (vDate) {
+            var dDate = this._normalizeDate(vDate);
+
+            return new Date(Date.UTC(
+                dDate.getFullYear(),
+                dDate.getMonth(),
+                dDate.getDate(),
+                0,
+                0,
+                0
+            ));
+        },
+
+        _buildEmpShiftPath: function (oODataModel, sPernr, vWorkDate, sShiftId) {
+            return oODataModel.createKey("/EmpShift", {
+                Pernr: sPernr,
+                WorkDate: this._toODataDate(vWorkDate),
+                ShiftId: sShiftId
             });
         },
 
